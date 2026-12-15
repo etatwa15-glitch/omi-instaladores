@@ -1,11 +1,11 @@
-name: Publish OMI 0.1.22 for Windows and macOS
+name: Publish OMI 0.1.23 for Windows and macOS
 
 on:
   push:
     branches: [main]
     paths:
-      - 'build-input/OMI-desktop-0.1.22.zip'
-      - 'build-input/OMI-desktop-0.1.22.zip.sha256'
+      - 'build-input/OMI-desktop-0.1.23.zip'
+      - 'build-input/OMI-desktop-0.1.23.zip.sha256'
       - '.github/workflows/publish-desktop.yml'
   workflow_dispatch:
 
@@ -30,12 +30,12 @@ jobs:
       - name: Verify and unpack compiled application
         shell: pwsh
         run: |
-          $archive = 'build-input/OMI-desktop-0.1.22.zip'
+          $archive = 'build-input/OMI-desktop-0.1.23.zip'
           $expected = ((Get-Content "$archive.sha256" -Raw).Trim() -split '\s+')[0]
           if ((Get-FileHash $archive -Algorithm SHA256).Hash -ine $expected) { throw 'Build input hash mismatch' }
           Expand-Archive -LiteralPath $archive -DestinationPath app
           Copy-Item app/windows/* -Destination app
-          if ((Get-Content app/package.json -Raw | ConvertFrom-Json).version -ne '0.1.22') { throw 'Unexpected app version' }
+          if ((Get-Content app/package.json -Raw | ConvertFrom-Json).version -ne '0.1.23') { throw 'Unexpected app version' }
           if ((Get-FileHash app/dist/omi-logo.png -Algorithm SHA256).Hash -ine '1957e92a72047c8dca823f459d52edb120b346fa640465bc6d35342015d74321') { throw 'Logo mismatch' }
           if (-not (Test-Path app/dist/assets/spa.traineddata.gz)) { throw 'Missing Spanish OCR data' }
 
@@ -51,12 +51,12 @@ jobs:
         shell: pwsh
         run: |
           $releaseDir = 'app/out-omi/make/squirrel.windows/x64'
-          $package = Get-Item "$releaseDir/OMI-0.1.22-full.nupkg"
+          $package = Get-Item "$releaseDir/OMI-0.1.23-full.nupkg"
           $entry = (Get-Content "$releaseDir/RELEASES" -Raw).Trim()
           $expected = '{0} {1} {2}' -f (Get-FileHash $package.FullName -Algorithm SHA1).Hash, $package.Name, $package.Length
           if ($entry -ine $expected) { throw 'RELEASES hash or size does not match update package' }
           if ((Get-Item "$releaseDir/OMI-Instalar.exe").Length -lt 1000000) { throw 'Installer is missing or incomplete' }
-          if ((Get-Item 'app/out-omi/make/zip/win32/x64/OMI-win32-x64-0.1.22.zip').Length -lt 1000000) { throw 'Portable ZIP is missing or incomplete' }
+          if ((Get-Item 'app/out-omi/make/zip/win32/x64/OMI-win32-x64-0.1.23.zip').Length -lt 1000000) { throw 'Portable ZIP is missing or incomplete' }
 
       - uses: actions/upload-artifact@v4
         with:
@@ -64,7 +64,7 @@ jobs:
           path: |
             app/out-omi/make/squirrel.windows/x64/OMI-Instalar.exe
             app/out-omi/make/squirrel.windows/x64/RELEASES
-            app/out-omi/make/squirrel.windows/x64/OMI-0.1.22-full.nupkg
+            app/out-omi/make/squirrel.windows/x64/OMI-0.1.23-full.nupkg
           if-no-files-found: error
           retention-days: 7
 
@@ -85,12 +85,12 @@ jobs:
       - name: Verify and unpack compiled application
         run: |
           cd build-input
-          shasum -a 256 -c OMI-desktop-0.1.22.zip.sha256
-          unzip -q OMI-desktop-0.1.22.zip -d ../app
+          shasum -a 256 -c OMI-desktop-0.1.23.zip.sha256
+          unzip -q OMI-desktop-0.1.23.zip -d ../app
           cd ../app
           cp mac/* .
           cp dist/omi-icon.png electron/assets/omi-icon.png
-          node -e "if (require('./package.json').version !== '0.1.22') process.exit(1)"
+          node -e "if (require('./package.json').version !== '0.1.23') process.exit(1)"
           test -s dist/index.html
           test -s dist/assets/spa.traineddata.gz
           test -s electron/main.cjs
@@ -113,7 +113,7 @@ jobs:
       - name: Verify and name release archive
         working-directory: app
         run: |
-          archive="out/make/zip/darwin/${{ matrix.arch }}/OMI-darwin-${{ matrix.arch }}-0.1.22.zip"
+          archive="out/make/zip/darwin/${{ matrix.arch }}/OMI-darwin-${{ matrix.arch }}-0.1.23.zip"
           test -s "$archive"
           unzip -tq "$archive"
           cp "$archive" "../OMI-macOS-${{ matrix.arch }}.zip"
@@ -143,19 +143,21 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          version=v0.1.22
-          files=(OMI-Instalar.exe OMI-0.1.22-full.nupkg RELEASES OMI-macOS-arm64.zip OMI-macOS-x64.zip)
+          version=v0.1.23
+          files=(OMI-Instalar.exe OMI-0.1.23-full.nupkg RELEASES OMI-macOS-arm64.zip OMI-macOS-x64.zip)
           for file in "${files[@]}"; do test -s "$file"; done
-          for file in OMI-macOS-*.zip OMI-0.1.22-full.nupkg; do unzip -tq "$file"; done
+          for file in OMI-macOS-*.zip OMI-0.1.23-full.nupkg; do unzip -tq "$file"; done
           latest=$(gh release view --json tagName --jq .tagName)
-          test "$latest" = v0.1.21
-          gh release create "$version" --draft --target "$GITHUB_SHA" --title 'OMI 0.1.22' --notes-file - <<'NOTES'
-          ## Importación de datos y lectura de tickets
+          test "$latest" = v0.1.22
+          gh release create "$version" --draft --target "$GITHUB_SHA" --title 'OMI 0.1.23' --notes-file - <<'NOTES'
+          ## Nuevo inicio y suscripción por negocio
 
-          - En Clientes e Inventario, selecciona **Importar** para cargar Excel (.xlsx), CSV o una foto.
-          - En Finanzas, selecciona **Ticket o archivo** para revisar un gasto o ingreso. Los tickets impresos se pueden leer en el dispositivo.
-          - Ajusta columnas, corrige los datos y revisa posibles duplicados antes de confirmar.
-          - La opción **Enviar foto y leer con IA** requiere conexión y disponibilidad del servicio. Envía la imagen a OpenAI solo cuando eliges esa opción.
+          - Consulta entregas, pedidos, saldos y el flujo de los últimos siete días según tu rol.
+          - Encuentra los 14 módulos agrupados por área. Se conservan los permisos de cada persona.
+          - Importa clientes e inventario o registra tickets desde Inicio. Compara la foto con los datos antes de guardar.
+          - En Configuración, el propietario puede canjear una cortesía o suscribirse por $200 MXN al mes para todo su equipo. El pago y las cancelaciones se gestionan en Mercado Pago.
+          - Si ya pagaste, reporta el número de operación para revisión manual. Evita contratar una segunda suscripción.
+          - Actualizar la app no inicia ningún cobro ni interrumpe tu acceso actual.
 
           **Windows de 64 bits** · Descarga OMI-Instalar.exe o espera la actualización automática de tu copia instalada.
 
@@ -164,7 +166,7 @@ jobs:
           Los archivos RELEASES y .nupkg son para el actualizador de Windows.
           NOTES
           gh release upload "$version" "${files[@]}"
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="v0.1.22" and .draft==true) | .id' > release-id.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name=="v0.1.23" and .draft==true) | .id' > release-id.txt
           test -s release-id.txt
           gh api "repos/$GITHUB_REPOSITORY/releases/$(cat release-id.txt)/assets" > assets.json
           python3 - "${files[@]}" <<'PY'
